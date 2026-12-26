@@ -8,4 +8,7 @@ node_modules
 dist
 .parcel-cache
 npm-debug.log
+minetrack.log*
+database.sql*
+database_copy_*.sql*
 README.md

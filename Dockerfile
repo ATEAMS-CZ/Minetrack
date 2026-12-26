@@ -1,26 +1,44 @@
-FROM node:24-bookworm
+FROM node:24-alpine AS build
 
-# install tini and sqlite3
-RUN apt-get update                                                        \
- && apt-get install    --quiet --yes --no-install-recommends sqlite3 tini \
- && apt-get clean      --quiet --yes                                      \
- && apt-get autoremove --quiet --yes                                      \
- && rm -rf /var/lib/apt/lists/*
-
-# copy minetrack files
 WORKDIR /usr/src/minetrack
+
+# install dependencies separately to reuse them while only the source has changed
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# build minetrack
 COPY . .
+RUN npm run build \
+ && mkdir -p favicons
 
-# build minetrack, this requires the dev dependencies
-RUN npm install --include=dev --build-from-source \
- && npm run build
 
-# run as non root
-RUN addgroup --gid 10043 --system minetrack \
- && adduser  --uid 10042 --system --ingroup minetrack --no-create-home --gecos "" minetrack \
- && chown -R minetrack:minetrack /usr/src/minetrack
+FROM node:24-alpine
+
+RUN apk add --no-cache tini
+
+WORKDIR /usr/src/minetrack
+
+ENV NODE_ENV=production
+ENV MINETRACK_DATA_DIR=/data
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev \
+ && npm cache clean --force
+
+COPY config.json servers.json minecraft_versions.json ./
+COPY --from=build /usr/src/minetrack/favicons ./favicons
+COPY --from=build /usr/src/minetrack/dist ./dist
+
+# run as non root, only the data directory is writable
+RUN addgroup -g 10043 -S minetrack \
+ && adduser  -u 10042 -S -G minetrack -H minetrack \
+ && mkdir /data \
+ && chown minetrack:minetrack /data
 USER minetrack
+
+# contains the database and the log
+VOLUME /data
 
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/bin/tini", "--", "node", "main.ts"]
+ENTRYPOINT ["/sbin/tini", "--", "node", "--max-semi-space-size=1", "dist/backend/main.js"]
