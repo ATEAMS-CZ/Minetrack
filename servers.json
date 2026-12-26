@@ -1,12 +1,37 @@
 [
 	{
-		"name": "Hypixel",
-		"ip": "mc.hypixel.net",
+		"name": "Trenend",
+		"ip": "mc.trenend.eu",
 		"type": "PC"
 	},
 	{
-		"name": "CubeCraft",
-		"ip": "play.cubecraft.net",
+		"name": "BasicLand",
+		"ip": "mc.basicland.cz",
+		"type": "PC"
+	},
+	{
+		"name": "Minicraft.cz",
+		"ip": "mc.minicraft.cz",
+		"type": "PC"
+	},
+	{
+		"name": "KastrolCraft.cz",
+		"ip": "mc.kastrolcraft.cz",
+		"type": "PC"
+	},
+	{
+		"name": "Mythara.cz",
+		"ip": "mc.mythara.cz",
+		"type": "PC"
+	},
+	{
+		"name": "Czech-Survival.cz",
+		"ip": "mc.czech-survival.cz",
+		"type": "PC"
+	},
+	{
+		"name": "MineHub.cz",
+		"ip": "mc.minehub.cz",
 		"type": "PC"
 	}
 ]
