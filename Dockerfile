@@ -11,8 +11,8 @@ RUN apt-get update                                                        \
 WORKDIR /usr/src/minetrack
 COPY . .
 
-# build minetrack
-RUN npm install --build-from-source \
+# build minetrack, this requires the dev dependencies
+RUN npm install --include=dev --build-from-source \
  && npm run build
 
 # run as non root
@@ -23,4 +23,4 @@ USER minetrack
 
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/bin/tini", "--", "node", "main.js"]
+ENTRYPOINT ["/usr/bin/tini", "--", "node", "main.ts"]

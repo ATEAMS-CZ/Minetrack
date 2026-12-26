@@ -2,10 +2,13 @@
   "name": "minetrack",
   "version": "5.6.1",
   "description": "A Minecraft server tracker that lets you focus on the basics.",
+  "type": "module",
   "dependencies": {
     "finalhandler": "^2.1.1",
     "mcpe-ping-fixed": "0.0.3",
     "mcping-js": "^1.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "serve-static": "^2.2.1",
     "sqlite3": "^6.0.1",
     "uplot": "^1.6.32",
@@ -26,31 +29,34 @@
   },
   "homepage": "https://github.com/Cryptkeeper/Minetrack#README",
   "engines": {
-    "node": ">=22.13.0"
-  },
-  "targets": {
-    "main": {
-      "engines": {
-        "browsers": "defaults"
-      },
-      "includeNodeModules": true,
-      "optimize": true
-    }
+    "node": ">=22.18.0"
   },
   "devDependencies": {
+    "@types/finalhandler": "^1.2.4",
+    "@types/node": "^24",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/serve-static": "^2.2.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "neostandard": "^0.14.2",
-    "parcel": "^2.16.4"
+    "typescript": "~6.0.3",
+    "vite": "^8.4.6"
   },
   "scripts": {
-    "build": "eslint assets/js/*.js && parcel build assets/html/index.html --dist-dir dist",
-    "dev": "parcel build assets/html/index.html --no-optimize --dist-dir dist"
+    "start": "node main.ts",
+    "build": "npm run lint && npm run typecheck && npm run build:client && npm run build:server",
+    "build:client": "vite build --outDir ../dist/client",
+    "build:server": "vite build --ssr src/entry-server.tsx --outDir ../dist/server",
+    "dev": "vite build --minify false --outDir ../dist/client && npm run build:server",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p assets/tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "optionalDependencies": {
     "bufferutil": "^4.3.0",
     "utf-8-validate": "^6.2.0"
-  },
-  "overrides": {
-    "@lezer/lr": "1.4.13"
   }
 }

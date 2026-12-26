@@ -1,6 +1,6 @@
-@import url(npm:uplot/dist/uPlot.min.css);
+@import 'uplot/dist/uPlot.min.css';
 
-@import url(../css/icons.css);
+@import './icons.css';
 
 * {
     margin: 0;
@@ -60,8 +60,16 @@ body {
 }
 
 /* Page layout */
-html, body {
+html, body, #root {
     height: 100%;
+}
+
+/* Remove the browser styles from buttons, their look is defined by their classes */
+button {
+  border: none;
+  font-family: inherit;
+  font-weight: inherit;
+  cursor: pointer;
 }
 
 a {
@@ -75,7 +83,6 @@ a:hover {
 }
 
 #push {
-  display: none;
   position: relative;
   min-height: 100%;
 }
@@ -131,14 +138,20 @@ header .header-button {
   margin-left: -5px;
 }
 
-header .header-button > span:first-of-type {
+/* Browsers center the content of a button vertically, fill its height to align it to the top */
+header .header-button-content {
+  display: flow-root;
+  height: 100%;
+}
+
+header .header-button-content > span:first-of-type {
   display: block;
   margin-top: 10px;
   font-size: 22px;
 }
 
 header .header-button-single {
-  display: none;
+  display: inline-block;
   cursor: pointer;
   border-radius: var(--border-radius);
 }
@@ -149,7 +162,6 @@ header .header-button-single:hover {
 
 /* Footer */
 footer {
-  display: none;
   background: var(--background-color);
   color: var(--text-color);
   border-top-right-radius: var(--border-radius);
@@ -247,14 +259,14 @@ footer a:hover {
 }
 
 .server .column-status .server-error {
-  display: none;
+  display: block;
   color: #e74c3c;
 }
 
 .server .column-status .server-label {
   color: var(--color-dark-gray);
   font-size: 16px;
-  display: none;
+  display: block;
 }
 
 .server .column-status .server-value {
@@ -288,6 +300,7 @@ footer a:hover {
 
 /* Highlighted values */
 .server-highlighted-label {
+  display: block;
   font-size: 18px;
 }
 
@@ -324,13 +337,14 @@ footer a:hover {
     width: 100%;
 }
 
+/* The height matches the plot, reserve it so the page does not shift once the plot is drawn */
 #big-graph {
   margin: 0 auto;
+  min-height: 400px;
 }
 
 #big-graph-controls {
   margin: 10px auto;
-  display: none;
 }
 
 .graph-controls-show {
@@ -347,7 +361,6 @@ footer a:hover {
   border-radius: var(--border-radius);
   padding-bottom: 10px;
   overflow: auto;
-  display: none;
 }
 
 #big-graph-controls-drawer .graph-controls-setall {
@@ -366,6 +379,11 @@ footer a:hover {
   border-radius: var(--border-radius);
   font-size: 16px;
   padding: 5px 10px;
+}
+
+/* Keep the padding from affecting the line height, as it would for inline text */
+button.button {
+  margin: -5px 0;
 }
 
 .button:hover {

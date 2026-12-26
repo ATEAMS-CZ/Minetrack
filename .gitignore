@@ -11,6 +11,6 @@ database.sql-journal
 # macOS
 .DS_Store
 
-# parcel
+# build output
 dist/
 .parcel-cache/
