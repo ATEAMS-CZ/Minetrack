@@ -1,6 +1,6 @@
-import { useEffect, useReducer, type Dispatch } from 'react'
+import { useEffect, useReducer, useRef, type Dispatch } from 'react'
 
-import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from '../state/preferences.ts'
+import { loadPreferences, savePreferences } from '../state/preferences.ts'
 import { createInitialState, reducer } from '../state/reducer.ts'
 
 import { REQUEST_HISTORY_GRAPH, type InitPayload, type ServerMessage } from '../../../shared/protocol.ts'
@@ -130,12 +130,12 @@ export function useMinetrack (initPayload: InitPayload | null): [State, Dispatch
   // Loaded after mounting since the server does not know them and hydration has to match its HTML
   useEffect(() => dispatchStoredPreferences(dispatch), [])
 
+  // Starts with the defaults, so they are not saved before the stored preferences are loaded
+  const savedPreferences = useRef(preferences)
+
   useEffect(() => {
-    // The defaults are only present until something else has been loaded or chosen
-    // Saving them would overwrite the stored preferences before they are loaded
-    if (preferences !== DEFAULT_PREFERENCES) {
-      savePreferences(preferences)
-    }
+    savePreferences(savedPreferences.current, preferences)
+    savedPreferences.current = preferences
   }, [preferences])
 
   useEffect(() => openConnection(dispatch), [])

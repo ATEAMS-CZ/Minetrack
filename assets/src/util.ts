@@ -62,3 +62,7 @@ export function formatNumber (x: PlayerCount | undefined): string {
     return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
   }
 }
+
+export function isEqualArray<T> (a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((value, i) => value === b[i])
+}

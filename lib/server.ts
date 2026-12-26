@@ -24,6 +24,19 @@ export function getHashedFaviconUrl (hash: string): string {
   return format('/hashedfavicon_%s.png', hash)
 }
 
+// Returns the path and query, or undefined if the URL is invalid
+function getOriginForm (url = ''): string | undefined {
+  // Must not be parsed as a URL, "//index.html" would be treated as a host
+  if (url.startsWith('/')) {
+    return url
+  }
+
+  // Some proxies and monitoring tools send absolute URLs
+  const parsedUrl = URL.parse(url)
+
+  return parsedUrl?.pathname.startsWith('/') ? parsedUrl.pathname + parsedUrl.search : undefined
+}
+
 export class Server {
   readonly httpServer: http.Server
 
@@ -57,10 +70,17 @@ export class Server {
     const faviconsServeStatic = serveStatic('favicons/')
 
     return http.createServer((req, res) => {
-      // Always defined for requests received by a server
-      const url = req.url ?? ''
+      logger.log('info', '%s requested: %s', getRemoteAddr(req), req.url)
 
-      logger.log('info', '%s requested: %s', getRemoteAddr(req), url)
+      const url = getOriginForm(req.url)
+
+      if (url === undefined) {
+        res.writeHead(400).end()
+        return
+      }
+
+      // The static handlers throw when they have to parse an invalid absolute URL
+      req.url = url
 
       // Test the URL against a regex for hashed favicon URLs
       // Require only 1 match ([0]) and test its first captured group ([1])
@@ -97,7 +117,7 @@ export class Server {
 
     let pathname
     try {
-      pathname = decodeURIComponent(url.replace(/\?.*$/s, ''))
+      pathname = decodeURIComponent(url.replace(/[?#].*$/s, ''))
     } catch (err) {
       // Malformed URLs are rejected by the static handlers
       return false
@@ -163,6 +183,12 @@ export class Server {
 
     wss.on('connection', (client, req) => {
       logger.log('info', '%s connected, total clients: %d', getRemoteAddr(req), this.getConnectedClients())
+
+      // Without a listener, any invalid frame would be an uncaught exception
+      // The connection is closed by ws itself
+      client.on('error', err => {
+        logger.log('error', '%s connection failed: %s', getRemoteAddr(req), err.message)
+      })
 
       // Bind disconnect event for logging
       client.on('close', () => {

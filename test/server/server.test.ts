@@ -7,6 +7,8 @@ import path from 'node:path'
 import { before, beforeEach, describe, test } from 'node:test'
 import type { TestContext } from 'node:test'
 
+import { build } from 'vite'
+
 import type { InitPayload, PublicServerData, ServerPingHistory } from '../../shared/protocol.ts'
 import { PageRenderer } from '../../lib/render.ts'
 import type { RenderApp } from '../../lib/render.ts'
@@ -80,8 +82,8 @@ describe('server', () => {
     logs.length = 0
   })
 
-  // Starts a Server using a fake app, the returned function sends raw paths without normalizing them
-  async function startServer (t: TestContext, renderer: PageRenderer | undefined) {
+  // Starts a Server using a fake app and returns its port
+  async function listen (t: TestContext, renderer: PageRenderer | undefined): Promise<number> {
     const serverRegistration = new ServerRegistration({ timeTracker: new TimeTracker() }, 0, EXAMPLE_SERVER)
     serverRegistration.updateFavicon('data:image/png;base64,' + Buffer.from('hashed').toString('base64'))
 
@@ -96,13 +98,40 @@ describe('server', () => {
 
     const address = httpServer.address()
     assert.ok(address && typeof address === 'object')
-    const { port } = address
+    return address.port
+  }
+
+  // The returned function sends raw paths without normalizing them
+  async function startServer (t: TestContext, renderer: PageRenderer | undefined) {
+    const port = await listen(t, renderer)
 
     return (path: string, { method = 'GET', headers = {} }: { method?: string, headers?: http.OutgoingHttpHeaders } = {}) => new Promise<Response>((resolve, reject) => {
       http.request({ host: '127.0.0.1', port, path, method, headers, agent: false }, res => {
         const chunks: Buffer[] = []
         res.on('data', chunk => chunks.push(chunk))
         res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }))
+      }).on('error', reject).end()
+    })
+  }
+
+  // Resolves once the server has responded to the frame
+  function sendFrame (port: number, frame: Buffer) {
+    return new Promise<void>((resolve, reject) => {
+      http.request({
+        host: '127.0.0.1',
+        port,
+        headers: {
+          Connection: 'Upgrade',
+          Upgrade: 'websocket',
+          'Sec-WebSocket-Version': '13',
+          'Sec-WebSocket-Key': Buffer.alloc(16).toString('base64')
+        }
+      }).on('upgrade', (_, socket) => {
+        socket.on('data', () => {
+          socket.destroy()
+          resolve()
+        }).on('error', reject)
+        socket.write(frame)
       }).on('error', reject).end()
     })
   }
@@ -156,11 +185,46 @@ describe('server', () => {
   test('never serves index.html as a raw template', async t => {
     const request = await startServer(t, stubRenderer(() => 'rendered'))
 
-    for (const url of ['/index.html', '/index.html?a=b', '/%69ndex.html', '/INDEX.HTML', '//index.html', '/assets/../index.html', '/assets/%2e%2e/index.html']) {
+    for (const url of ['/index.html', '/index.html?a=b', '/%69ndex.html', '/INDEX.HTML', '//index.html', '/index.html#a', '/assets/../index.html', '/assets/%2e%2e/index.html', 'http://localhost/index.html', 'http://localhost//index.html']) {
       const res = await request(url)
 
       assert.equal(res.status, 200, url)
       assert.match(res.body, /<div id="root">rendered<\/div>/, url)
+    }
+  })
+
+  test('accepts absolute URLs', async t => {
+    const request = await startServer(t, stubRenderer(() => 'rendered'))
+
+    for (const url of ['http://localhost/', 'http://localhost', 'http://localhost?a=/b', 'https://example.com:8080/?a=b']) {
+      const res = await request(url)
+
+      assert.equal(res.status, 200, url)
+      assert.match(res.body, /<div id="root">rendered<\/div>/, url)
+    }
+
+    assert.equal((await request('http://localhost/robots.txt')).body, 'robots')
+    assert.equal((await request('http://localhost/missing')).status, 404)
+  })
+
+  test('rejects invalid absolute URLs', async t => {
+    const request = await startServer(t, stubRenderer(() => 'rendered'))
+
+    for (const url of ['http://[/', 'http://[::1/', 'http://localhost:port/', '*']) {
+      assert.equal((await request(url)).status, 400, url)
+    }
+  })
+
+  test('survives invalid WebSocket frames', async t => {
+    const port = await listen(t, stubRenderer(() => 'rendered'))
+
+    // An unmasked text frame and one with invalid UTF-8
+    for (const frame of [[0x81, 0x01, 0x41], [0x81, 0x81, 0, 0, 0, 0, 0xff]]) {
+      logs.length = 0
+      await sendFrame(port, Buffer.from(frame))
+
+      assert.equal(getErrors().length, 1)
+      assert.match(getErrorMessage(), /connection failed/)
     }
   })
 
@@ -325,5 +389,43 @@ describe('page renderer', () => {
 
   test('rejects a template without placeholders', () => {
     assert.throws(() => new PageRenderer('<html></html>', () => ''), /placeholders/)
+  })
+})
+
+describe('frontend build', () => {
+  test('renders the servers', async () => {
+    const projectDir = path.join(import.meta.dirname, '../..')
+    const distDir = path.join(tempDir, 'frontend')
+
+    fs.cpSync(path.join(projectDir, 'assets/index.html'), path.join(distDir, 'client/index.html'))
+    writeFile(path.join(distDir, 'package.json'), '{"type":"module"}')
+
+    await build({
+      configFile: path.join(projectDir, 'vite.config.ts'),
+      root: path.join(projectDir, 'assets'),
+      logLevel: 'error',
+      build: { ssr: 'src/entry-server.tsx', outDir: path.join(distDir, 'server') }
+    })
+
+    const renderer = await PageRenderer.load(distDir)
+    assert.ok(renderer)
+
+    const html = renderer.renderPage(createPayload([
+      { ...EXAMPLE_SERVER, name: 'Second' },
+      { ...EXAMPLE_SERVER, name: 'First' },
+      { ...EXAMPLE_SERVER, name: 'Pending' },
+      { ...EXAMPLE_SERVER, name: 'Failed' }
+    ], [
+      { playerCount: 1234, playerCountHistory: [1234] },
+      { playerCount: 56789, playerCountHistory: [56789] },
+      { error: { message: 'Pinging...' } },
+      { playerCount: null, playerCountHistory: [null] }
+    ]))
+
+    // Only what is visible, without the embedded state
+    const text = html.replace(/<script.*?<\/script>/gs, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+
+    assert.match(text, /#1 First Players: 56,789 .*#2 Second Players: 1,234 .*#3 Pending Pinging\.\.\. .*#4 Failed Failed to ping/)
+    assert.match(text, /58,023/)
   })
 })

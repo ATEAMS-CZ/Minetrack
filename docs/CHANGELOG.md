@@ -1,3 +1,11 @@
+**Unreleased**
+- **Breaking:** Minetrack is now started using `node main.ts`, `main.js` no longer exists. Update any scripts or services (such as pm2 or systemd) that start Minetrack for you.
+- **Breaking:** Node 22.18.0+ is now required (check your version using `node -v`).
+- When updating an existing installation, run `npm install` and `npm run build` before starting Minetrack again. `dist/` is now only read when starting, restart Minetrack after each build.
+- Rewrote the frontend using React, the page is now rendered by the server and includes the current player counts when it loads. The whole project now uses TypeScript.
+- Replaced Parcel with Vite.
+- Fixed invalid WebSocket frames and invalid request URLs crashing Minetrack.
+
 **5.6.1** *(Oct 12 2021)*
 - Removed Mojang service status display, status.mojang.com/check was disabled by Mojang. See https://github.com/Cryptkeeper/Minetrack/issues/274
 

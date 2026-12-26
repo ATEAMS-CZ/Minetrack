@@ -37,7 +37,7 @@ You're done!
 Minetrack now serves a "bundled" copy of the `assets/` directory, instead of the files directly from disk. This optimizes the delivery speed, but requires an additional step when installing Minetrack or when modifying files within `assets/`.
 
 1. `cd` into your Minetrack directory (if not already there).
-2. Execute `npm run build` (`npm run dev` is also available, which skips the minimization step and makes active development easier).
+2. Execute `npm run build` (`npm run dev` is also available, which skips the minimization step and uses the development version of React, making active development easier).
 3. Run `ls` to ensure the `dist/` directory has been created.
 
-Whenever modifying files within `assets/`, you will need to re-run the `npm run build` step to reflect the changes. Those expert few of you may wish to dig into Vite's [build](https://vite.dev/guide/cli.html#build) CLI command and its `--watch` option. Restart Minetrack after each build, `dist/` is only read when starting.
+Whenever modifying files within `assets/`, you will need to re-run the `npm run build` step to reflect the changes. To rebuild on every change, run both `npm run build:client -- --watch` and `npm run build:server -- --watch`, since the page is rendered by the server as well as the browser. Restart Minetrack after each build, `dist/` is only read when starting.

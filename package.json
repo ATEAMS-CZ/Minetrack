@@ -48,9 +48,9 @@
   "scripts": {
     "start": "node main.ts",
     "build": "npm run lint && npm run typecheck && npm run build:client && npm run build:server",
-    "build:client": "vite build --outDir ../dist/client",
-    "build:server": "vite build --ssr src/entry-server.tsx --outDir ../dist/server",
-    "dev": "vite build --minify false --outDir ../dist/client && npm run build:server",
+    "build:client": "vite build",
+    "build:server": "vite build --ssr src/entry-server.tsx",
+    "dev": "vite build --mode development --minify false && npm run build:server",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p assets/tsconfig.json",
     "test": "node --test \"test/**/*.test.ts\""

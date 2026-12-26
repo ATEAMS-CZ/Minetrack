@@ -1,3 +1,5 @@
+import { isEqualArray } from '../util.ts'
+
 import { DEFAULT_PREFERENCES } from './preferences.ts'
 import { SORT_OPTIONS, getSortOptionAt, isFavorite, isServerVisible } from './selectors.ts'
 
@@ -12,10 +14,6 @@ function appendAndTrim<T> (array: T[], value: T, maxLength: number): T[] {
   const next = [...array, value]
 
   return next.length > maxLength ? next.slice(next.length - maxLength) : next
-}
-
-function isEqualArray<T> (a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((value, i) => value === b[i])
 }
 
 function isEqualPreferences (a: Preferences, b: Preferences): boolean {
@@ -193,12 +191,14 @@ function handleCycleSort (state: ReadyState): ReadyState {
 
 // Names are always collected from the current servers
 // This drops saved names which do not exist in the backend configuration anymore
+// Filters must compare names instead of ids, servers sharing a name also share their preferences
 function getServerNames (state: State, filter: (server: Server) => boolean): string[] {
   return state.servers.filter(filter).map(server => server.name)
 }
 
 function handleToggleFavorite (state: ReadyState, serverId: number): ReadyState {
-  const favorites = getServerNames(state, server => isFavorite(state, server) !== (server.serverId === serverId))
+  const name = state.servers[serverId]?.name
+  const favorites = getServerNames(state, server => isFavorite(state, server) !== (server.name === name))
 
   return sortServers(setPreferences(state, { favorites }))
 }
@@ -213,7 +213,7 @@ function handleSetServerVisible (state: ReadyState, serverId: number, visible: b
   // Any manual changes automatically disables "Only Favorites" mode
   // Otherwise the favorites would keep overriding the manual changes
   return setPreferences(state, {
-    hidden: getServerNames(state, server => server.serverId === serverId ? !visible : !isServerVisible(state, server)),
+    hidden: getServerNames(state, other => other.name === server.name ? !visible : !isServerVisible(state, other)),
     showOnlyFavorites: false
   })
 }

@@ -1,3 +1,5 @@
+import { isEqualArray } from '../util.ts'
+
 import { SORT_OPTIONS } from './selectors.ts'
 import type { Preferences } from './types.ts'
 
@@ -6,7 +8,6 @@ const HIDDEN_SERVERS_STORAGE_KEY = 'minetrack_hidden_servers'
 const SHOW_FAVORITES_STORAGE_KEY = 'minetrack_show_favorites'
 const SORT_OPTION_INDEX_STORAGE_KEY = 'minetrack_sort_option_index'
 
-// Compared by identity to tell apart "nothing loaded or changed yet" from real preferences
 export const DEFAULT_PREFERENCES: Preferences = Object.freeze({
   favorites: Object.freeze([]),
   hidden: Object.freeze([]),
@@ -64,10 +65,20 @@ export function loadPreferences (): Preferences | null {
   }
 }
 
+// Only writes what has changed, another tab may have saved newer values for everything else
 // Default values are removed instead of being stored
-export function savePreferences ({ favorites, hidden, showOnlyFavorites, sortOptionIndex }: Preferences): void {
-  writeItem(FAVORITE_SERVERS_STORAGE_KEY, favorites.length > 0 ? JSON.stringify(favorites) : null)
-  writeItem(HIDDEN_SERVERS_STORAGE_KEY, hidden.length > 0 && !showOnlyFavorites ? JSON.stringify(hidden) : null)
-  writeItem(SHOW_FAVORITES_STORAGE_KEY, showOnlyFavorites ? 'true' : null)
-  writeItem(SORT_OPTION_INDEX_STORAGE_KEY, sortOptionIndex !== DEFAULT_PREFERENCES.sortOptionIndex ? String(sortOptionIndex) : null)
+export function savePreferences (previous: Preferences, { favorites, hidden, showOnlyFavorites, sortOptionIndex }: Preferences): void {
+  if (!isEqualArray(favorites, previous.favorites)) {
+    writeItem(FAVORITE_SERVERS_STORAGE_KEY, favorites.length > 0 ? JSON.stringify(favorites) : null)
+  }
+
+  // Always saved together since they are mutually exclusive
+  if (showOnlyFavorites !== previous.showOnlyFavorites || !isEqualArray(hidden, previous.hidden)) {
+    writeItem(HIDDEN_SERVERS_STORAGE_KEY, hidden.length > 0 && !showOnlyFavorites ? JSON.stringify(hidden) : null)
+    writeItem(SHOW_FAVORITES_STORAGE_KEY, showOnlyFavorites ? 'true' : null)
+  }
+
+  if (sortOptionIndex !== previous.sortOptionIndex) {
+    writeItem(SORT_OPTION_INDEX_STORAGE_KEY, sortOptionIndex !== DEFAULT_PREFERENCES.sortOptionIndex ? String(sortOptionIndex) : null)
+  }
 }

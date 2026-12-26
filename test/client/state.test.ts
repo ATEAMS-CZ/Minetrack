@@ -345,7 +345,6 @@ describe('preferences', () => {
   test('are the defaults when nothing is stored', () => {
     assert.deepEqual(loadPreferences(), DEFAULT_PREFERENCES)
 
-    // The identity is what prevents the defaults from being saved before anything is loaded
     const state = reducer(createInitialState(null), withPreferences({}))
     assert.equal(state.preferences, DEFAULT_PREFERENCES)
   })
@@ -353,15 +352,15 @@ describe('preferences', () => {
   test('are the same after saving and loading them', () => {
     const preferences: Preferences = { favorites: ['Alpha'], hidden: ['Beta'], showOnlyFavorites: false, sortOptionIndex: 2 }
 
-    savePreferences(preferences)
+    savePreferences(DEFAULT_PREFERENCES, preferences)
     assert.deepEqual(loadPreferences(), preferences)
 
-    savePreferences(DEFAULT_PREFERENCES)
+    savePreferences(preferences, DEFAULT_PREFERENCES)
     assert.equal(items.size, 0)
   })
 
   test('use the format of previous Minetrack versions', () => {
-    savePreferences({ favorites: ['Alpha'], hidden: ['Beta'], showOnlyFavorites: true, sortOptionIndex: 1 })
+    savePreferences(DEFAULT_PREFERENCES, { favorites: ['Alpha'], hidden: ['Beta'], showOnlyFavorites: true, sortOptionIndex: 1 })
 
     // Hidden servers are not stored in "Only Favorites" mode
     assert.deepEqual(Object.fromEntries(items), {
@@ -369,6 +368,46 @@ describe('preferences', () => {
       minetrack_show_favorites: 'true',
       minetrack_sort_option_index: '1'
     })
+  })
+
+  test('are only saved when changed', () => {
+    const stored = {
+      minetrack_favorite_servers: '["Alpha"]',
+      minetrack_hidden_servers: '["Beta"]',
+      minetrack_sort_option_index: '2'
+    }
+    items = new Map(Object.entries(stored))
+
+    // Another tab may still have older preferences than the stored ones
+    savePreferences(DEFAULT_PREFERENCES, { ...DEFAULT_PREFERENCES })
+    assert.deepEqual(Object.fromEntries(items), stored)
+
+    savePreferences(DEFAULT_PREFERENCES, { ...DEFAULT_PREFERENCES, sortOptionIndex: 1 })
+    assert.deepEqual(Object.fromEntries(items), { ...stored, minetrack_sort_option_index: '1' })
+
+    savePreferences(DEFAULT_PREFERENCES, { ...DEFAULT_PREFERENCES, favorites: ['Gamma'] })
+    assert.deepEqual(Object.fromEntries(items), { ...stored, minetrack_favorite_servers: '["Gamma"]', minetrack_sort_option_index: '1' })
+  })
+
+  test('replace the "Only Favorites" mode of another tab when hiding servers', () => {
+    items.set('minetrack_show_favorites', 'true')
+
+    savePreferences(DEFAULT_PREFERENCES, { ...DEFAULT_PREFERENCES, hidden: ['Beta'] })
+    assert.deepEqual(Object.fromEntries(items), { minetrack_hidden_servers: '["Beta"]' })
+  })
+
+  test('are shared by servers with the same name', () => {
+    const { config, ...payload } = createPayload(createPings(1, 2, 3))
+    const servers = config.servers.map((server, serverId) => serverId < 2 ? { ...server, name: 'Shared' } : server)
+    const state = reduce(createInitialState({ ...payload, config: { ...config, servers } }))
+
+    const favorite = reduce(state, { type: 'toggleFavorite', serverId: 0 })
+    assert.deepEqual(favorite.order, [1, 0, 2])
+    assert.deepEqual(reduce(favorite, { type: 'toggleFavorite', serverId: 1 }).preferences.favorites, [])
+
+    const hidden = reduce(state, { type: 'setServerVisible', serverId: 0, visible: false })
+    assert.deepEqual(getVisibleNames(hidden), ['Gamma'])
+    assert.deepEqual(getVisibleNames(reduce(hidden, { type: 'setServerVisible', serverId: 0, visible: true })), ['Shared', 'Shared', 'Gamma'])
   })
 
   test('ignore corrupt or foreign values', () => {
@@ -402,7 +441,7 @@ describe('preferences', () => {
     })
 
     assert.equal(loadPreferences(), null)
-    assert.doesNotThrow(() => savePreferences({ ...DEFAULT_PREFERENCES, favorites: ['Alpha'] }))
+    assert.doesNotThrow(() => savePreferences(DEFAULT_PREFERENCES, { ...DEFAULT_PREFERENCES, favorites: ['Alpha'] }))
   })
 })
 
