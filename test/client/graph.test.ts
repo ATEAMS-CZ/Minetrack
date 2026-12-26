@@ -93,7 +93,7 @@ describe('isZoomed', () => {
 
 describe('options', () => {
   test('only reserves space for the labels if the graph is large enough', () => {
-    assert.equal(getLabelsWidth({ width: 1000 }), 112)
+    assert.equal(getLabelsWidth({ width: 1000 }), 144)
     assert.equal(getLabelsWidth({ width: 360 }), 0)
   })
 
@@ -113,6 +113,13 @@ describe('options', () => {
     assert.deepEqual(series.map(({ stroke, show }) => [stroke, show]), [[undefined, undefined], ['#111', true], ['#222', false]])
     assert.deepEqual(options.scales.y.range(plot), [0, 50])
     assert.deepEqual(options.axes[1]?.splits?.(plot), [0, 10, 20, 30, 40, 50])
+  })
+
+  test('shows an hour if there is only a single point', () => {
+    const { range } = createHistoryGraphOptions({ size: getHistoryPlotSize(1000), series: [], plugins: [] }).scales.x
+
+    assert.deepEqual(range({ data: [[7200], [5]] }, 7200, 90000), [3600, 7200])
+    assert.deepEqual(range({ data: [[7200, 7260], [5, 6]] }, 7200, 7260), [7200, 7260])
   })
 
   test('scales the server graph to its own bounds', () => {

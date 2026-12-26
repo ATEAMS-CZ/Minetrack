@@ -12,8 +12,10 @@ const GRID_COLOR = '#2E2F32'
 const HISTORY_HEIGHT = 380
 const SERVER_HEIGHT = 70
 
+const SINGLE_POINT_RANGE_SECONDS = 60 * 60
+
 // Space for the names next to the lines, only used if the graph itself remains large enough
-const LABELS_WIDTH = 112
+const LABELS_WIDTH = 144
 const LABELS_MIN_PLOT_WIDTH = 640
 
 const HISTORY_TICK_COUNT = 10
@@ -125,6 +127,15 @@ export function createHistoryGraphOptions ({ size, series, plugins }: HistoryGra
       }
     ],
     scales: {
+      x: {
+        // uPlot shows several years if there is only a single point, which is the case right after the first start
+        range: (plot: ServerPlot, min: number, max: number): uPlot.Range.MinMax => {
+          const timestamps = plot.data[0]
+          const first = timestamps?.[0]
+
+          return first !== undefined && timestamps?.length === 1 ? [first - SINGLE_POINT_RANGE_SECONDS, first] : [min, max]
+        }
+      },
       y: {
         range: (plot: HistoryPlot) => {
           const { scaledMin, scaledMax } = scaleVisibleSeries(plot)
