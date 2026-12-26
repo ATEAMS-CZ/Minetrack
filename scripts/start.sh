@@ -1,5 +1,5 @@
 while true;
 do
-        node main.ts 
+        npm start
         sleep 5
 done

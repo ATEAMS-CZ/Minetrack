@@ -6,6 +6,7 @@ import type { ServerUpdate } from '../shared/protocol.ts'
 
 import type { App } from './app.ts'
 import { config } from './config.ts'
+import type { Ping } from './database.ts'
 import { logger } from './logger.ts'
 import { messageOf } from './message.ts'
 import type { ProtocolVersion, ServerRegistration } from './servers.ts'
@@ -99,15 +100,20 @@ export function capPlayerCount (host: string, playerCount: number): number {
 export class PingController {
   private readonly _app: App
   private _isRunningTasks = false
+  private _interval?: ReturnType<typeof setInterval>
 
   constructor (app: App) {
     this._app = app
   }
 
   schedule (): void {
-    setInterval(this.pingAll, config.rates.pingAll)
+    this._interval = setInterval(this.pingAll, config.rates.pingAll)
 
     this.pingAll()
+  }
+
+  stop (): void {
+    clearInterval(this._interval)
   }
 
   pingAll = (): void => {
@@ -119,6 +125,7 @@ export class PingController {
       this._app.timeTracker.addPointTimestamp(point)
 
       const updates: ServerUpdate[] = []
+      const pings: Ping[] = []
 
       for (const serverRegistration of this._app.serverRegistrations) {
         const result = results[serverRegistration.serverId]
@@ -128,15 +135,16 @@ export class PingController {
           continue
         }
 
-        // Log to database if enabled
-        // Use null to represent a failed ping
-        this._app.database?.insertPing(serverRegistration.data.ip, timestamp, getPlayerCountOrNull(result.resp))
+        pings.push({ ip: serverRegistration.data.ip, playerCount: getPlayerCountOrNull(result.resp) })
 
         // Generate a combined update payload
         // This includes any modified fields and flags used by the frontend
         // This will not be cached and can contain live metadata
         updates[serverRegistration.serverId] = serverRegistration.handlePing(timestamp, result, result.version, updateHistoryGraph)
       }
+
+      // Log to database if enabled
+      this._app.database?.insertPings(timestamp, pings)
 
       // Send object since updates uses serverIds as keys
       // Send a single timestamp entry since it is shared

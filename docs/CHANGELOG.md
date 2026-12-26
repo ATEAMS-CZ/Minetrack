@@ -1,11 +1,18 @@
 **Unreleased**
-- **Breaking:** Minetrack is now started using `node main.ts`, `main.js` no longer exists. Update any scripts or services (such as pm2 or systemd) that start Minetrack for you.
+- **Breaking:** Minetrack is now started using `npm start` after running `npm run build`, `main.js` no longer exists. Update any scripts or services (such as pm2 or systemd) that start Minetrack for you.
+- **Breaking:** The Docker image stores the database and log in `/data`, mount a volume to keep them.
 - **Breaking:** Node 22.18.0+ is now required (check your version using `node -v`).
 - When updating an existing installation, run `npm install` and `npm run build` before starting Minetrack again. `dist/` is now only read when starting, restart Minetrack after each build.
 - Rewrote the frontend using React, the page is now rendered by the server and includes the current player counts when it loads. The whole project now uses TypeScript.
 - Replaced Parcel with Vite.
 - Redesigned the page, it now always uses a dark theme and works on small screens. The names of the servers are shown next to their lines in the historical graph.
 - Servers without a `color` in `servers.json` are now assigned one which is readable on the dark background, based on their position in the file.
+- `logToDatabase` and `oldPingsCleanup` are now enabled by default. If you rely on keeping all pings, disable `oldPingsCleanup` before updating `config.json`.
+- Replaced the `sqlite3` package with the SQLite version included with Node, existing databases continue to work. Installing no longer compiles anything.
+- Reduced memory usage from about 150 MB to 40 MB with a full day of data, the history is no longer loaded into memory as a whole.
+- `minetrack.log` is now limited to 5 MB, older messages are moved to `minetrack.log.1`.
+- Added `MINETRACK_DATA_DIR` to choose where the database and log are stored, and a clean shutdown on SIGTERM and SIGINT.
+- Added Minecraft versions up to 26.4.1.
 - Fixed invalid WebSocket frames and invalid request URLs crashing Minetrack.
 
 **5.6.1** *(Oct 12 2021)*

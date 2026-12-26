@@ -45,13 +45,17 @@ For updates and release notes, please read the [CHANGELOG](docs/CHANGELOG.md).
 2. Make sure everything is correct in ```config.json```.
 3. Add/remove servers by editing the ```servers.json``` file
 4. Run ```npm install```
-5. Run ```npm run build``` (this bundles `assets/` into `dist/`)
-6. Run ```node main.ts``` to boot the system (may need sudo!)
+5. Run ```npm run build``` (this bundles `assets/` and compiles the backend into `dist/`)
+6. Run ```npm start``` to boot the system (may need sudo!)
+
+Changes to ```config.json``` and ```servers.json``` only require a restart. While working on the backend itself, ```node main.ts``` runs it without building.
 
 (There's also ```install.sh``` and ```start.sh```, but they may not work for your OS.)
 
-Database logging is disabled by default. You can enable it in ```config.json``` by setting ```logToDatabase``` to true.
-This requires sqlite3 drivers to be installed.
+### Database
+Player counts are stored in ```database.sql``` (SQLite, included with Node), which enables the historical graph, peaks and records. Pings older than ```graphDuration``` are deleted automatically, records are kept. Set ```logToDatabase``` to false in ```config.json``` to disable the database, or ```oldPingsCleanup``` > ```enabled``` to false to keep all pings.
+
+The database and log are written to the working directory, set the ```MINETRACK_DATA_DIR``` environment variable to use another one. While Minetrack is running, copy the database using ```sqlite3 database.sql ".backup backup.sql"``` instead of copying the file, recent pings may still be in ```database.sql-wal```.
 
 ## Docker
 Minetrack can be built and run with Docker from this repository in several ways:
@@ -63,7 +67,8 @@ docker build . --tag minetrack:latest
 
 # start container, delete on exit
 # publish container port 8080 on host port 80
-docker run --rm --publish 80:8080 minetrack:latest
+# keep the database and log in a volume named minetrack-data
+docker run --rm --publish 80:8080 --volume minetrack-data:/data minetrack:latest
 ```
 
 The published port can be changed by modifying the parameter argument, e.g.:  
@@ -75,7 +80,7 @@ The published port can be changed by modifying the parameter argument, e.g.:
 # build and start service
 docker-compose up --build
 
-# stop service and remove artifacts
+# stop service and remove artifacts, the database is kept unless --volumes is added
 docker-compose down
 ```
 

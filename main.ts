@@ -19,11 +19,18 @@ servers.forEach((server, serverId) => {
 })
 
 if (!config.logToDatabase) {
-  logger.log('warn', 'Database logging is not enabled. You can enable it by setting "logToDatabase" to true in config.json. This requires sqlite3 to be installed.')
-
-  app.handleReady()
+  logger.log('warn', 'Database logging is not enabled. You can enable it by setting "logToDatabase" to true in config.json.')
 } else {
-  app.loadDatabase(() => {
-    app.handleReady()
+  app.loadDatabase()
+}
+
+app.handleReady()
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    logger.log('info', 'Received %s, shutting down', signal)
+
+    app.close()
+    process.exit()
   })
 }

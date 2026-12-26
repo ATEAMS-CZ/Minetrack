@@ -29,23 +29,13 @@ export class App {
     this.timeTracker = new TimeTracker()
   }
 
-  loadDatabase (callback: () => void): void {
-    const database = new Database(this)
+  loadDatabase (): void {
+    this.database = new Database(this)
+    this.database.load()
 
-    this.database = database
-
-    // Setup database instance
-    database.ensureIndexes(() => {
-      database.loadGraphPoints(config.graphDuration, () => {
-        database.loadRecords(() => {
-          if (config.oldPingsCleanup?.enabled) {
-            database.initOldPingsDelete(callback)
-          } else {
-            callback()
-          }
-        })
-      })
-    })
+    if (config.oldPingsCleanup?.enabled) {
+      this.database.scheduleOldPingsCleanup()
+    }
   }
 
   handleReady (): void {
@@ -53,6 +43,13 @@ export class App {
 
     // Allow individual modules to manage their own task scheduling
     this.pingController.schedule()
+  }
+
+  close (): void {
+    this.pingController.stop()
+    this.server.close()
+    this.database?.close()
+    this.database = undefined
   }
 
   handleClientConnection = (client: WebSocket): void => {

@@ -8,7 +8,7 @@ import type { ServerEntry } from './config.ts'
 import { DNSResolver } from './dns.ts'
 import type { PingError, PingResult } from './ping.ts'
 import { getHashedFaviconUrl } from './server.ts'
-import { GRAPH_UPDATE_TIME_GAP, TimeTracker } from './time.ts'
+import { TimeTracker } from './time.ts'
 import { getPlayerCountOrNull } from './util.ts'
 
 interface ServerData extends ServerEntry {
@@ -148,10 +148,6 @@ export class ServerRegistration {
       // The frontend will only push to its graphData from playerCountHistory
       playerCountHistory: this._pingHistory
     }
-  }
-
-  loadGraphPoints (startTime: number, timestamps: number[], points: PlayerCount[]): void {
-    this.graphData = TimeTracker.everyN(timestamps, startTime, GRAPH_UPDATE_TIME_GAP, (i) => points[i] ?? null)
   }
 
   findNewGraphPeak (): boolean {

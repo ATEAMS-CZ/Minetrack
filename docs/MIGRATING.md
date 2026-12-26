@@ -5,8 +5,8 @@ Minetrack 5 is the first of several upcoming updates designed to address several
 1. Stop any running instance of Minetrack.
 2. If you've cloned the repository, use `git clone https://github.com/Cryptkeeper/Minetrack Minetrack5`. If you've manually downloaded a release or an archive of the repository, download a fresh copy and extract it into a directory named "Minetrack5".
 3. Install Node 22.18.0+ (check your version with node -v)
-4. Open the directory and execute `npm install --build-from-source`. This will install updated (and new) dependencies needed by the program.
-5. If you have `logToDatabase: true` in your `config.json`, make sure to copy your `database.sql` file into the new directory, otherwise you will lose historical server activity and records.
+4. Open the directory and execute `npm install`. This will install updated (and new) dependencies needed by the program.
+5. If you have `logToDatabase: true` in your `config.json`, make sure to copy your `database.sql` file into the new directory (when using Docker, into the `/data` volume), otherwise you will lose historical server activity and records.
 6. Copy your existing `config.json` and `servers.json` files into the new directory.
 7. Build your copy of `dist/`.
 8. If you have previously configured any `faviconOverride` values within `config.json`, you will need to move them to the updated structure. Create a new directory within your Minetrack folder named `favicons/`.
@@ -29,7 +29,7 @@ Do **NOT** include the `favicons/` path in the value. For example a file, "my-fa
 
 You may delete the `faviconOverride`, `routes` and `versions` portions of your `config.json`, they are no longer supported features. You may delete the `minecraft.json` file, it has been merged into `minecraft_versions.json`.
 
-Start Minetrack using `node main.ts`. Previous versions used `node main.js`, which no longer exists. Make sure to update any scripts or services that start Minetrack for you.
+Execute `npm run build` and start Minetrack using `npm start`. Previous versions used `node main.js`, which no longer exists. Make sure to update any scripts or services that start Minetrack for you.
 
 You're done!
 

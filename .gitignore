@@ -2,11 +2,11 @@
 node_modules/
 
 # minetrack
-minetrack.log
+minetrack.log*
 
-# minetrack/sqlite3
-database.sql
-database.sql-journal
+# minetrack/sqlite
+database.sql*
+database_copy_*.sql*
 
 # macOS
 .DS_Store

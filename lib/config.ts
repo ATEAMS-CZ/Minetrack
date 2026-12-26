@@ -1,10 +1,10 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import type { ServerType } from '../shared/protocol.ts'
 
-import configJson from '../config.json' with { type: 'json' }
-import serversJson from '../servers.json' with { type: 'json' }
-import minecraftVersionsJson from '../minecraft_versions.json' with { type: 'json' }
-
 import { logger } from './logger.ts'
+import { ROOT_DIR } from './paths.ts'
 
 // All durations are in milliseconds
 interface ConfigFile {
@@ -54,6 +54,11 @@ interface MinecraftVersion {
   protocolId: number
 }
 
+// Not imported as modules, they have to remain editable without compiling Minetrack again
+function readJson (fileName: string) {
+  return JSON.parse(fs.readFileSync(path.join(ROOT_DIR, fileName), 'utf8'))
+}
+
 function parseConfig (file: ConfigFile): Config {
   if (!file.serverGraphDuration) {
     logger.log('warn', '"serverGraphDuration" is not defined in config.json - defaulting to 3 minutes!')
@@ -77,9 +82,9 @@ function parseServers (entries: ServersFileEntry[]): ServerEntry[] {
   })
 }
 
-export const config = parseConfig(configJson)
+export const config = parseConfig(readJson('config.json'))
 
-export const servers = parseServers(serversJson)
+export const servers = parseServers(readJson('servers.json'))
 
 // Minecraft Bedrock Edition does not have protocol versions
-export const minecraftVersions: Record<'PC', MinecraftVersion[]> = minecraftVersionsJson
+export const minecraftVersions: Record<'PC', MinecraftVersion[]> = readJson('minecraft_versions.json')

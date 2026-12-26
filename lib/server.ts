@@ -8,10 +8,11 @@ import { WebSocket, WebSocketServer } from 'ws'
 
 import type { App } from './app.ts'
 import { logger } from './logger.ts'
+import { ROOT_DIR } from './paths.ts'
 import type { PageRenderer } from './render.ts'
 import { getErrorStack } from './util.ts'
 
-export const DIST_DIR = path.join(import.meta.dirname, '..', 'dist')
+export const DIST_DIR = path.join(ROOT_DIR, 'dist')
 
 const HASHED_FAVICON_URL_REGEX = /hashedfavicon_([a-z0-9]{32}).png/g
 
@@ -42,6 +43,8 @@ export class Server {
 
   private readonly _app: Pick<App, 'serverRegistrations' | 'getInitMessage' | 'handleClientConnection'>
   private readonly _renderer: PageRenderer | undefined
+  // Rendered once per ping at most, regardless of the number of requests
+  private _page?: Buffer
   private readonly _clientDir: string
   private readonly _wss: WebSocketServer
 
@@ -139,16 +142,16 @@ export class Server {
       return
     }
 
-    let html
-    try {
-      html = this._renderer.renderPage(this._app.getInitMessage())
-    } catch (err) {
-      logger.log('error', 'Failed to render the page, it will be rendered by the browser instead: %s', getErrorStack(err))
+    let buf = this._page
+    if (!buf) {
+      try {
+        buf = this._page = Buffer.from(this._renderer.renderPage(this._app.getInitMessage()))
+      } catch (err) {
+        logger.log('error', 'Failed to render the page, it will be rendered by the browser instead: %s', getErrorStack(err))
 
-      html = this._renderer.clientPage
+        buf = Buffer.from(this._renderer.clientPage)
+      }
     }
-
-    const buf = Buffer.from(html)
 
     // Node.js omits the body itself when responding to HEAD requests
     res.writeHead(200, {
@@ -208,7 +211,16 @@ export class Server {
     logger.log('info', 'Started on %s:%d', host, port)
   }
 
+  close (): void {
+    this._wss.clients.forEach(client => client.terminate())
+    this.httpServer.close()
+    this.httpServer.closeAllConnections()
+  }
+
   broadcast (payload: string): void {
+    // Everything visible on the page only changes along with a broadcast
+    this._page = undefined
+
     this._wss.clients.forEach(client => {
       if (client.readyState === WebSocket.OPEN) {
         client.send(payload)

@@ -40,10 +40,8 @@ export class TimeTracker {
     }
   }
 
-  loadGraphPoints (startTime: number, timestamps: number[]): void {
-    // This is a copy of ServerRegistration#loadGraphPoints
-    // timestamps contains original timestamp data and needs to be filtered into minutes
-    this._graphPoints = TimeTracker.everyN(timestamps, startTime, GRAPH_UPDATE_TIME_GAP, (_, timestamp) => timestamp)
+  loadGraphPoints (timestamps: number[]): void {
+    this._graphPoints = timestamps
   }
 
   // Returns 0 for unknown points, the frontend will safely handle them
@@ -73,20 +71,6 @@ export class TimeTracker {
 
   static getMaxGraphDataLength (): number {
     return Math.ceil(config.graphDuration / GRAPH_UPDATE_TIME_GAP)
-  }
-
-  static everyN<T> (timestamps: number[], start: number, diff: number, adapter: (i: number, timestamp: number) => T): T[] {
-    const selected: T[] = []
-    let lastPoint = start
-
-    timestamps.forEach((timestamp, i) => {
-      if (timestamp - lastPoint >= diff) {
-        lastPoint = timestamp
-        selected.push(adapter(i, timestamp))
-      }
-    })
-
-    return selected
   }
 
   static pushAndShift<T> (array: T[], value: T, maxLength: number): void {
