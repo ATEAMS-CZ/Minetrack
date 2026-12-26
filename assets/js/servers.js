@@ -139,7 +139,7 @@ export class ServerRegistration {
             stroke: '#333',
             width: 1
           },
-          split: () => {
+          splits: () => {
             const { scaledMin, scaledMax, scale } = RelativeScale.scale(this._graphData[1], tickCount)
             const ticks = RelativeScale.generateTicks(scaledMin, scaledMax, scale)
             return ticks
@@ -148,7 +148,6 @@ export class ServerRegistration {
       ],
       scales: {
         y: {
-          auto: false,
           range: () => {
             const { scaledMin, scaledMax } = RelativeScale.scale(this._graphData[1], tickCount)
             return [scaledMin, scaledMax]

@@ -276,7 +276,7 @@ export class GraphDisplayManager {
             stroke: '#333',
             width: 1
           },
-          split: () => {
+          splits: () => {
             const visibleGraphData = this.getVisibleGraphData()
             const { scaledMax, scale } = RelativeScale.scaleMatrix(visibleGraphData, tickCount, maxFactor)
             const ticks = RelativeScale.generateTicks(0, scaledMax, scale)
@@ -286,7 +286,6 @@ export class GraphDisplayManager {
       ],
       scales: {
         y: {
-          auto: false,
           range: () => {
             const visibleGraphData = this.getVisibleGraphData()
             const { scaledMin, scaledMax } = RelativeScale.scaleMatrix(visibleGraphData, tickCount, maxFactor)
