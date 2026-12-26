@@ -121,6 +121,10 @@
 			"protocolId": 755
 		},
 		{
+			"name": "1.17.1",
+			"protocolId": 756
+		},
+		{
 			"name": "1.18.1",
 			"protocolId": 757
 		},
@@ -183,6 +187,34 @@
 		{
 			"name": "1.21.8",
 			"protocolId": 772
+		},
+		{
+			"name": "1.21.10",
+			"protocolId": 773
+		},
+		{
+			"name": "1.21.11",
+			"protocolId": 774
+		},
+		{
+			"name": "26.1.2",
+			"protocolId": 775
+		},
+		{
+			"name": "26.2",
+			"protocolId": 776
+		},
+		{
+			"name": "26.3",
+			"protocolId": 777
+		},
+		{
+			"name": "26.4",
+			"protocolId": 778
+		},
+		{
+			"name": "26.4.1",
+			"protocolId": 779
 		}
 	]
 }
