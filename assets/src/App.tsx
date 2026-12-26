@@ -70,9 +70,9 @@ function Minetrack ({ initPayload }: AppProps) {
 
   return (
     <>
-      <div id='push'>
-        <PercentageBar servers={servers} ranks={ranks} totalPlayerCount={totalPlayerCount} />
+      <PercentageBar servers={servers} ranks={ranks} totalPlayerCount={totalPlayerCount} />
 
+      <div id='page'>
         <Header
           totalPlayerCount={totalPlayerCount}
           serverCount={servers.length}
@@ -107,9 +107,8 @@ function Minetrack ({ initPayload }: AppProps) {
           minecraftVersions={config.minecraftVersions}
           onToggleFavorite={handleToggleFavorite}
         />
+        <Footer />
       </div>
-
-      <Footer />
     </>
   )
 }

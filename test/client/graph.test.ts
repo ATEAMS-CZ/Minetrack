@@ -5,7 +5,8 @@ import type uPlot from 'uplot'
 
 import { RelativeScale } from '../../assets/src/scale.ts'
 import { alignGraphData, alignToTimestamps, isZoomed } from '../../assets/src/graph/align.ts'
-import { createHistoryGraphOptions, createServerGraphOptions, getHistoryPlotSize } from '../../assets/src/graph/options.ts'
+import { createHistoryGraphOptions, createServerGraphOptions, getHistoryPlotSize, getLabelsWidth } from '../../assets/src/graph/options.ts'
+import { fitText, getLatestValue, layoutLabels } from '../../assets/src/graph/seriesLabels.ts'
 import { getClosestSeriesIndex, getTooltipRows, tooltipPlugin } from '../../assets/src/graph/tooltipPlugin.ts'
 import type { HoverablePlot, SeriesPlot, TooltipPosition } from '../../assets/src/graph/tooltipPlugin.ts'
 import type { PlayerCount } from '../../shared/protocol.ts'
@@ -91,9 +92,9 @@ describe('isZoomed', () => {
 })
 
 describe('options', () => {
-  test('uses 90% of the window and respects the minimum page width', () => {
-    assert.deepEqual(getHistoryPlotSize(1000), { width: 900, height: 400 })
-    assert.deepEqual(getHistoryPlotSize(300), { width: 720, height: 400 })
+  test('only reserves space for the labels if the graph is large enough', () => {
+    assert.equal(getLabelsWidth({ width: 1000 }), 112)
+    assert.equal(getLabelsWidth({ width: 360 }), 0)
   })
 
   test('scales the history graph to the visible series only', () => {
@@ -115,11 +116,42 @@ describe('options', () => {
   })
 
   test('scales the server graph to its own bounds', () => {
-    const options = createServerGraphOptions({ plugins: [] })
+    const options = createServerGraphOptions({ width: 200, color: '#111', plugins: [] })
 
     assert.deepEqual(options.scales.y.range({ data: [[1, 2], [12, 38]] }), [10, 40])
-    assert.deepEqual(options.axes[1]?.splits?.({ data: [[1, 2], [12, 38]] }), [10, 20, 30, 40])
     assert.deepEqual(options.scales.y.range({ data: [[], []] }), [0, 10])
+  })
+})
+
+describe('series labels', () => {
+  const createLabels = (...positions: number[]) => positions.map(y => ({ text: `y${y}`, color: '#111', y }))
+  const layout = (...positions: number[]) => layoutLabels(createLabels(...positions), 18, 200).map(({ text, y }) => [text, y])
+
+  test('keeps labels which do not overlap next to their line', () => {
+    assert.deepEqual(layout(100, 20), [['y20', 20], ['y100', 100]])
+  })
+
+  test('moves overlapping labels down', () => {
+    assert.deepEqual(layout(100, 105), [['y100', 100], ['y105', 118]])
+  })
+
+  test('drops labels which would be too far from their line or below the graph', () => {
+    assert.deepEqual(layout(100, 101, 102), [['y100', 100], ['y101', 118]])
+    assert.deepEqual(layout(190, 195), [['y190', 190]])
+  })
+
+  test('ignores a few failed pings, but not servers which are offline', () => {
+    assert.equal(getLatestValue([5, 6, 7], 2), 7)
+    assert.equal(getLatestValue([5, 6, null, null], 3), 6)
+    assert.equal(getLatestValue([5, null, null, null, null, null], 5), null)
+    assert.equal(getLatestValue([], -1), null)
+  })
+
+  test('shortens long names', () => {
+    const measure = (text: string) => text.length
+
+    assert.equal(fitText('Hypixel', 10, measure), 'Hypixel')
+    assert.equal(fitText('A very long name', 10, measure), 'A very ...')
   })
 })
 

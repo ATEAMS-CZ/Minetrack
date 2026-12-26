@@ -2,7 +2,8 @@ import { memo, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
 
 import type { GraphData } from '../graph/align.ts'
-import { createServerGraphOptions } from '../graph/options.ts'
+import { observeWidth } from '../graph/observeWidth.ts'
+import { createServerGraphOptions, getServerPlotSize } from '../graph/options.ts'
 import { tooltipPlugin } from '../graph/tooltipPlugin.ts'
 import type { ServerGraphData } from '../state/types.ts'
 import { formatNumber, formatTimestampSeconds } from '../util.ts'
@@ -10,9 +11,10 @@ import { useTooltip } from './Tooltip.tsx'
 
 interface ServerGraphProps {
   graph: ServerGraphData
+  color: string
 }
 
-export const ServerGraph = memo(function ServerGraph ({ graph }: ServerGraphProps) {
+export const ServerGraph = memo(function ServerGraph ({ graph, color }: ServerGraphProps) {
   const { show, hide } = useTooltip()
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -35,6 +37,8 @@ export const ServerGraph = memo(function ServerGraph ({ graph }: ServerGraphProp
     }
 
     const options = createServerGraphOptions({
+      width: container.clientWidth,
+      color,
       plugins: [
         tooltipPlugin({
           onHover: (plot, position, idx) => {
@@ -63,11 +67,14 @@ export const ServerGraph = memo(function ServerGraph ({ graph }: ServerGraphProp
     const plot = new uPlot(options, latestDataRef.current, container)
     plotRef.current = plot
 
+    const stopObserving = observeWidth(container, width => plot.setSize(getServerPlotSize(width)))
+
     return () => {
+      stopObserving()
       plotRef.current = null
       plot.destroy()
     }
-  }, [show, hide])
+  }, [color, show, hide])
 
-  return <div className='column column-graph' ref={containerRef} />
+  return <div className='server-graph' ref={containerRef} />
 })

@@ -2,7 +2,9 @@ import { Fragment, memo, useEffect, useMemo, useRef } from 'react'
 import uPlot from 'uplot'
 
 import { alignGraphData, isZoomed } from '../graph/align.ts'
-import { createHistoryGraphOptions, getHistoryPlotSize } from '../graph/options.ts'
+import { observeWidth } from '../graph/observeWidth.ts'
+import { FONT_FAMILY, createHistoryGraphOptions, getHistoryPlotSize, getLabelsWidth } from '../graph/options.ts'
+import { seriesLabelsPlugin } from '../graph/seriesLabels.ts'
 import { getTooltipRows, tooltipPlugin } from '../graph/tooltipPlugin.ts'
 import type { TooltipRow } from '../graph/tooltipPlugin.ts'
 import type { HistoryGraphPayload } from '../../../shared/protocol.ts'
@@ -10,8 +12,6 @@ import type { Server } from '../state/types.ts'
 import { formatNumber, formatTimestampSeconds } from '../util.ts'
 import { FavoriteIcon } from './FavoriteIcon.tsx'
 import { useTooltip } from './Tooltip.tsx'
-
-const RESIZE_DELAY_MILLIS = 200
 
 interface TooltipContentProps {
   rows: TooltipRow[]
@@ -55,7 +55,7 @@ export const HistoryGraph = memo(function HistoryGraph ({ history, servers, visi
   }, [history, serverCount])
 
   // The series only depend on the config, compare them by value since servers changes with every update
-  const colorsKey = JSON.stringify(servers.map(server => server.color))
+  const seriesKey = JSON.stringify(servers.map(({ name, color }) => [name, color]))
   const hasData = data !== null
 
   // Lets the plot, which outlives a single render, read the current props
@@ -66,7 +66,7 @@ export const HistoryGraph = memo(function HistoryGraph ({ history, servers, visi
     latestRef.current = { data, servers, visibleIds, favoriteIds }
   }, [data, servers, visibleIds, favoriteIds])
 
-  // Creates the plot again if hasData or colorsKey change, anything else is applied by the effects below
+  // Creates the plot again if hasData or seriesKey change, anything else is applied by the effects below
   useEffect(() => {
     const container = containerRef.current
     const { data, servers, visibleIds } = latestRef.current
@@ -76,7 +76,7 @@ export const HistoryGraph = memo(function HistoryGraph ({ history, servers, visi
     }
 
     const options = createHistoryGraphOptions({
-      size: getHistoryPlotSize(window.innerWidth),
+      size: getHistoryPlotSize(container.clientWidth),
       series: servers.map(({ color, serverId }) => ({
         color,
         isVisible: visibleIds.includes(serverId)
@@ -110,6 +110,11 @@ export const HistoryGraph = memo(function HistoryGraph ({ history, servers, visi
             })
           },
           onLeave: hide
+        }),
+        seriesLabelsPlugin({
+          series: servers.map(({ name, color }) => ({ name, color })),
+          fontFamily: FONT_FAMILY,
+          getWidth: getLabelsWidth
         })
       ]
     })
@@ -118,24 +123,14 @@ export const HistoryGraph = memo(function HistoryGraph ({ history, servers, visi
     const plot = new uPlot(options, data, container)
     plotRef.current = plot
 
-    // Resize once no resize events have been fired for some duration of time
-    // This prevents burning CPU time for multiple, rapid resize events
-    let resizeTimeout: ReturnType<typeof setTimeout> | undefined
-
-    const handleResize = () => {
-      clearTimeout(resizeTimeout)
-      resizeTimeout = setTimeout(() => plot.setSize(getHistoryPlotSize(window.innerWidth)), RESIZE_DELAY_MILLIS)
-    }
-
-    window.addEventListener('resize', handleResize)
+    const stopObserving = observeWidth(container, width => plot.setSize(getHistoryPlotSize(width)))
 
     return () => {
-      window.removeEventListener('resize', handleResize)
-      clearTimeout(resizeTimeout)
+      stopObserving()
       plotRef.current = null
       plot.destroy()
     }
-  }, [hasData, colorsKey, show, hide])
+  }, [hasData, seriesKey, show, hide])
 
   useEffect(() => {
     const plot = plotRef.current
@@ -175,5 +170,5 @@ export const HistoryGraph = memo(function HistoryGraph ({ history, servers, visi
     })
   }, [visibleIds])
 
-  return <div id='big-graph' ref={containerRef} />
+  return <div id='history-graph' ref={containerRef} />
 })

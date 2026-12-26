@@ -7,9 +7,9 @@ interface StatusOverlayProps {
 export function StatusOverlay ({ caption }: StatusOverlayProps) {
   return (
     <div id='status-overlay'>
-      <img className='logo-image' src={LOGO} alt='' />
-      <h1 className='logo-text'>Minetrack</h1>
-      <div id='status-text' role='status'>{caption}</div>
+      <img className='logo' src={LOGO} alt='' />
+      <h1>Minetrack</h1>
+      <p role='status'>{caption}</p>
     </div>
   )
 }

@@ -3,7 +3,18 @@ import type uPlot from 'uplot'
 import { RelativeScale } from '../scale.ts'
 import type { ScaledRange } from '../scale.ts'
 
-const FONT = '14px "Open Sans", sans-serif'
+export const FONT_FAMILY = '"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif'
+
+const FONT = `13px ${FONT_FAMILY}`
+const AXIS_COLOR = '#A5A49E'
+const GRID_COLOR = '#2E2F32'
+
+const HISTORY_HEIGHT = 380
+const SERVER_HEIGHT = 70
+
+// Space for the names next to the lines, only used if the graph itself remains large enough
+const LABELS_WIDTH = 112
+const LABELS_MIN_PLOT_WIDTH = 640
 
 const HISTORY_TICK_COUNT = 10
 const HISTORY_MAX_FACTOR = 4
@@ -28,6 +39,8 @@ interface HistoryGraphOptions {
 }
 
 interface ServerGraphOptions {
+  width: number
+  color: string
   plugins: uPlot.Plugin[]
 }
 
@@ -38,11 +51,16 @@ interface HistoryPlot extends ServerPlot {
   series: Pick<uPlot.Series, 'show'>[]
 }
 
-export function getHistoryPlotSize (windowWidth: number): PlotSize {
-  return {
-    width: Math.max(windowWidth, 800) * 0.9,
-    height: 400
-  }
+export function getHistoryPlotSize (width: number): PlotSize {
+  return { width, height: HISTORY_HEIGHT }
+}
+
+export function getServerPlotSize (width: number): PlotSize {
+  return { width, height: SERVER_HEIGHT }
+}
+
+export function getLabelsWidth (plot: Pick<uPlot, 'width'>): number {
+  return plot.width >= LABELS_MIN_PLOT_WIDTH ? LABELS_WIDTH : 0
 }
 
 // Both the scale and its ticks are computed from the whole visible history, even when zoomed
@@ -60,6 +78,8 @@ export function createHistoryGraphOptions ({ size, series, plugins }: HistoryGra
   return {
     ...size,
     plugins,
+    // Without labels there has to be space for the last time on the axis
+    padding: [12, (plot: Pick<uPlot, 'width'>) => getLabelsWidth(plot) || 20, 0, 0],
     cursor: {
       y: false
     },
@@ -78,19 +98,25 @@ export function createHistoryGraphOptions ({ size, series, plugins }: HistoryGra
     axes: [
       {
         font: FONT,
-        stroke: '#FFF',
+        stroke: AXIS_COLOR,
         grid: {
+          show: false
+        },
+        ticks: {
           show: false
         },
         space: 60
       },
       {
         font: FONT,
-        stroke: '#FFF',
-        size: 65,
+        stroke: AXIS_COLOR,
+        size: 60,
         grid: {
-          stroke: '#333',
+          stroke: GRID_COLOR,
           width: 1
+        },
+        ticks: {
+          show: false
         },
         splits: (plot: HistoryPlot) => {
           const { scaledMax, scale } = scaleVisibleSeries(plot)
@@ -112,11 +138,12 @@ export function createHistoryGraphOptions ({ size, series, plugins }: HistoryGra
   } satisfies uPlot.Options
 }
 
-export function createServerGraphOptions ({ plugins }: ServerGraphOptions) {
+export function createServerGraphOptions ({ width, color, plugins }: ServerGraphOptions) {
   return {
-    height: 100,
-    width: 400,
+    ...getServerPlotSize(width),
     plugins,
+    // Keeps the line and the hovered point from being cut off
+    padding: [6, 6, 6, 6],
     cursor: {
       y: false,
       drag: {
@@ -132,7 +159,7 @@ export function createServerGraphOptions ({ plugins }: ServerGraphOptions) {
     series: [
       {},
       {
-        stroke: '#E9E581',
+        stroke: color,
         width: 2,
         spanGaps: true,
         points: {
@@ -145,20 +172,7 @@ export function createServerGraphOptions ({ plugins }: ServerGraphOptions) {
         show: false
       },
       {
-        ticks: {
-          show: false
-        },
-        font: FONT,
-        stroke: '#A3A3A3',
-        size: 55,
-        grid: {
-          stroke: '#333',
-          width: 1
-        },
-        splits: (plot: ServerPlot) => {
-          const { scaledMin, scaledMax, scale } = scaleServer(plot)
-          return RelativeScale.generateTicks(scaledMin, scaledMax, scale)
-        }
+        show: false
       }
     ],
     scales: {

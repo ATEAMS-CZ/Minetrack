@@ -4,6 +4,8 @@
 - When updating an existing installation, run `npm install` and `npm run build` before starting Minetrack again. `dist/` is now only read when starting, restart Minetrack after each build.
 - Rewrote the frontend using React, the page is now rendered by the server and includes the current player counts when it loads. The whole project now uses TypeScript.
 - Replaced Parcel with Vite.
+- Redesigned the page, it now always uses a dark theme and works on small screens. The names of the servers are shown next to their lines in the historical graph.
+- Servers without a `color` in `servers.json` are now assigned one which is readable on the dark background, based on their position in the file.
 - Fixed invalid WebSocket frames and invalid request URLs crashing Minetrack.
 
 **5.6.1** *(Oct 12 2021)*

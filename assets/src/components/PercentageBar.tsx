@@ -71,7 +71,7 @@ export const PercentageBar = memo(function PercentageBar ({ servers, ranks, tota
         <div
           key={server.serverId}
           className='perc-bar-part'
-          style={{ background: server.color, left: toPercentage(left), width: toPercentage(width) }}
+          style={{ backgroundColor: server.color, left: toPercentage(left), width: toPercentage(width) }}
           onMouseEnter={event => handleMouseEnter(event, server)}
           onMouseLeave={tooltip.hide}
         />

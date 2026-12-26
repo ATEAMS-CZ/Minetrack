@@ -425,7 +425,7 @@ describe('frontend build', () => {
     // Only what is visible, without the embedded state
     const text = html.replace(/<script.*?<\/script>/gs, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 
-    assert.match(text, /#1 First Players: 56,789 .*#2 Second Players: 1,234 .*#3 Pending Pinging\.\.\. .*#4 Failed Failed to ping/)
+    assert.match(text, /#1 First 56,789 players .*#2 Second 1,234 players .*#3 Pending Pinging\.\.\. .*#4 Failed Failed to ping/)
     assert.match(text, /58,023/)
   })
 })

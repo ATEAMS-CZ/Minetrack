@@ -1,19 +1,10 @@
 import { App } from './lib/app.ts'
+import { generateColor } from './lib/color.ts'
 import { config, servers } from './lib/config.ts'
 import { logger } from './lib/logger.ts'
 import { PageRenderer } from './lib/render.ts'
 import { DIST_DIR } from './lib/server.ts'
 import { ServerRegistration } from './lib/servers.ts'
-
-function generateColor (name: string): string {
-  let hash = 0
-  for (let i = name.length - 1; i >= 0; i--) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  }
-
-  const color = Math.floor(Math.abs((Math.sin(hash) * 10000) % 1 * 16777216)).toString(16)
-  return '#' + color.padStart(6, '0')
-}
 
 const app = new App(await PageRenderer.load(DIST_DIR))
 
@@ -23,7 +14,7 @@ servers.forEach((server, serverId) => {
     ...server,
     // Assign a generated color for each servers.json entry if not manually defined
     // These will be passed to the frontend for use in rendering
-    color: server.color || generateColor(server.name)
+    color: server.color || generateColor(serverId)
   }))
 })
 
